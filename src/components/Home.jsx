@@ -1,6 +1,29 @@
 import { useEffect, useState } from "react";
 import pfp from "../assets/abtmeimg.jpg";
+import { useTypewriter } from "../hooks/useTypewriter";
 import SkillsCarousel from "./SkillsCarousel";
+import TypewriterText from "./TypewriterText";
+
+const DESKTOP_NAME_SEGMENTS = [
+	{ text: "Medwin", breakClassName: "block lg:inline" },
+	{ text: "Gardose" },
+];
+const MOBILE_NAME_SEGMENTS = [{ text: "Medwin" }, { text: "Gardose" }];
+const NAME_CHARS = 13;
+
+const DESKTOP_BIO_SEGMENTS = [
+	{ text: "I'm Medwin Gardose, ", breakClassName: "hidden lg:inline" },
+	{ text: "a web developer crafting modern, ", breakClassName: "hidden lg:inline" },
+	{ text: "responsive, and user-friendly websites." },
+];
+const DESKTOP_BIO_CHARS = DESKTOP_BIO_SEGMENTS.reduce(
+	(sum, seg) => sum + seg.text.length,
+	0,
+);
+
+const MOBILE_BIO_TEXT =
+	"I build modern, responsive, and user-friendly websites with a focus on clean interfaces and practical details.";
+const MAX_BIO_CHARS = Math.max(DESKTOP_BIO_CHARS, MOBILE_BIO_TEXT.length);
 
 const Home = () => {
 	const [isLoaded, setIsLoaded] = useState(false);
@@ -12,6 +35,28 @@ const Home = () => {
 		return () => clearTimeout(timer);
 	}, []);
 
+	const {
+		count: nameCount,
+		isTyping: isTypingName,
+		isDone: isNameDone,
+	} = useTypewriter({
+		totalChars: NAME_CHARS,
+		start: isLoaded,
+		delayMs: 350,
+		msPerChar: 45,
+	});
+
+	const { count: bioCount, isTyping: isTypingBio } = useTypewriter({
+		totalChars: MAX_BIO_CHARS,
+		start: isNameDone,
+		delayMs: 120,
+		msPerChar: 12,
+	});
+
+	const showNameCursor = isTypingName && nameCount < NAME_CHARS;
+	const showDesktopBioCursor = isTypingBio && bioCount < DESKTOP_BIO_CHARS;
+	const showMobileBioCursor = isTypingBio && bioCount < MOBILE_BIO_TEXT.length;
+
 	return (
 		<main id="home" className="pt-20 lg:pt-22">
 			<header className="relative hidden h-full w-full flex-col items-end justify-between px-5 lg:flex lg:flex-row lg:px-0">
@@ -20,8 +65,12 @@ const Home = () => {
 						}`}
 				>
 					<h1 className="font-extralight text-[68px] leading-[62px] lg:text-[150px] lg:leading-[145px]">
-						Medwin
-						<br className="block lg:inline" /> Gardose
+						<TypewriterText
+							segments={DESKTOP_NAME_SEGMENTS}
+							count={nameCount}
+							showCursor={showNameCursor}
+							cursorClassName="w-[3px]"
+						/>
 					</h1>
 				</div>
 
@@ -35,9 +84,11 @@ const Home = () => {
 						className="mb-4 w-64 rounded-2xl shadow-2xl lg:w-70"
 					/>
 					<p className="px-4 text-center text-sm font-semibold leading-relaxed lg:px-0 lg:text-right lg:leading-5">
-						I'm Medwin Gardose, <br className="hidden lg:inline" />a web
-						developer crafting modern, <br className="hidden lg:inline" />
-						responsive, and user-friendly websites.
+						<TypewriterText
+							segments={DESKTOP_BIO_SEGMENTS}
+							count={bioCount}
+							showCursor={showDesktopBioCursor}
+						/>
 					</p>
 				</section>
 			</header>
@@ -69,13 +120,19 @@ const Home = () => {
 							id="mobile-home-title"
 							className="text-5xl sm:text-6xl font-extralight leading-[2.9rem] sm:leading-[3.5rem] tracking-normal"
 						>
-							Medwin
-							<br />
-							Gardose
+							<TypewriterText
+								segments={MOBILE_NAME_SEGMENTS}
+								count={nameCount}
+								showCursor={showNameCursor}
+								cursorClassName="w-[2px]"
+							/>
 						</h1>
 						<p className="mt-4 max-w-[16rem] sm:max-w-[22rem] text-xs sm:text-sm font-light leading-5 sm:leading-6 text-gray-600 dark:text-gray-300">
-							I build modern, responsive, and user-friendly websites with a
-							focus on clean interfaces and practical details.
+							<TypewriterText
+								segments={[{ text: MOBILE_BIO_TEXT }]}
+								count={bioCount}
+								showCursor={showMobileBioCursor}
+							/>
 						</p>
 					</div>
 
