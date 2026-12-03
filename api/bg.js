@@ -3,16 +3,20 @@ import { createHash, timingSafeEqual } from "node:crypto";
 const REDIS_KEY = "portfolio:bg_variant";
 const VALID_VARIANTS = new Set(["net", "halo", "gradient"]);
 
+function sanitizeEnv(value) {
+	return (value || "").trim().replace(/^["']|["']$/g, "");
+}
+
 function getRedisConfig() {
-	const url = (
-		process.env.UPSTASH_REDIS_REST_URL ||
-		process.env.KV_REST_API_URL ||
-		""
+	let url = sanitizeEnv(
+		process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL,
 	).replace(/\/$/, "");
-	const token =
-		process.env.UPSTASH_REDIS_REST_TOKEN ||
-		process.env.KV_REST_API_TOKEN ||
-		"";
+	if (url && !/^https?:\/\//i.test(url)) {
+		url = `https://${url}`;
+	}
+	const token = sanitizeEnv(
+		process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN,
+	);
 	return { url, token, configured: Boolean(url && token) };
 }
 
@@ -57,9 +61,12 @@ export default async function handler(req, res) {
 			);
 
 			if (!response.ok) {
-				return res
-					.status(200)
-					.json({ variant: null, configured: true, degraded: true });
+				return res.status(200).json({
+					variant: null,
+					configured: true,
+					degraded: true,
+					upstreamStatus: response.status,
+				});
 			}
 
 			const data = await response.json();
