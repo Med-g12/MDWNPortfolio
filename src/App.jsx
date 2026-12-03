@@ -5,6 +5,10 @@ import Home from "./components/Home";
 import About from "./components/About";
 import Skills from "./components/Skills";
 import Projects from "./components/Projects";
+import VantaBackground from "./components/VantaBackground";
+import SecretBgModal from "./components/SecretBgModal";
+
+const VALID_BG_VARIANTS = new Set(["net", "halo", "gradient"]);
 
 function RevealSection({ children, delay = 0 }) {
 	const sectionRef = useRef(null);
@@ -51,10 +55,21 @@ function App() {
 		return true;
 	});
 
+	const [bgVariant, setBgVariant] = useState(() => {
+		if (typeof window === "undefined") return "net";
+		const saved = localStorage.getItem("bgVariant");
+		return saved && VALID_BG_VARIANTS.has(saved) ? saved : "net";
+	});
+	const [isSecretModalOpen, setIsSecretModalOpen] = useState(false);
+
 	useEffect(() => {
 		document.documentElement.classList.toggle("dark", isDarkMode);
 		localStorage.setItem("theme", isDarkMode ? "dark" : "light");
 	}, [isDarkMode]);
+
+	useEffect(() => {
+		localStorage.setItem("bgVariant", bgVariant);
+	}, [bgVariant]);
 
 	useEffect(() => {
 		if ("scrollRestoration" in window.history) {
@@ -66,11 +81,12 @@ function App() {
 
 	return (
 		<React.Fragment>
-			<div className="animate-bgGradient"></div>
+			<VantaBackground isDarkMode={isDarkMode} variant={bgVariant} />
 
 			<PortfolioLayout
 				isDarkMode={isDarkMode}
 				onToggleDarkMode={() => setIsDarkMode((current) => !current)}
+				onOpenSecretModal={() => setIsSecretModalOpen(true)}
 			>
 				<Home />
 				<RevealSection>
@@ -83,6 +99,13 @@ function App() {
 					<Projects />
 				</RevealSection>
 			</PortfolioLayout>
+
+			<SecretBgModal
+				isOpen={isSecretModalOpen}
+				onClose={() => setIsSecretModalOpen(false)}
+				currentVariant={bgVariant}
+				onSelectVariant={setBgVariant}
+			/>
 		</React.Fragment>
 	);
 }

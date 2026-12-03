@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import img from '../assets/footerimg.jpg';
 
-const Footer = () => {
+const Footer = ({ onOpenSecretModal }) => {
     const [davaoTime, setDavaoTime] = useState("");
 
     useEffect(() => {
@@ -102,7 +102,15 @@ const Footer = () => {
             </div>
 
             <p className="mt-12 text-center text-sm font-light text-gray-500 lg:mt-16">
-                © {currentYear} Medwin Gardose. All rights reserved.
+                © {currentYear}{" "}
+                <button
+                    type="button"
+                    onClick={onOpenSecretModal}
+                    className="cursor-pointer transition-colors hover:text-gray-300 focus:outline-none"
+                >
+                    Medwin Gardose
+                </button>
+                . All rights reserved.
             </p>
         </div>
     );
