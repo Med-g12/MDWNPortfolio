@@ -1,5 +1,5 @@
 import "./App.css";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import PortfolioLayout from "./layout/PortfolioLayout";
 import Home from "./components/Home";
 import About from "./components/About";
@@ -72,6 +72,43 @@ function App() {
 	}, [bgVariant]);
 
 	useEffect(() => {
+		const controller = new AbortController();
+		const timeoutId = setTimeout(() => controller.abort(), 2500);
+
+		fetch("/api/bg", {
+			cache: "no-store",
+			signal: controller.signal,
+		})
+			.then(async (res) => {
+				const contentType = res.headers.get("content-type") || "";
+				if (!res.ok || !contentType.includes("application/json")) return null;
+				return res.json();
+			})
+			.then((data) => {
+				if (data?.variant && VALID_BG_VARIANTS.has(data.variant)) {
+					setBgVariant((prev) =>
+						prev === data.variant ? prev : data.variant,
+					);
+				}
+			})
+			.catch(() => {
+				// Ignore transient network errors; keep cached/default variant
+			})
+			.finally(() => {
+				clearTimeout(timeoutId);
+			});
+
+		return () => {
+			clearTimeout(timeoutId);
+			controller.abort();
+		};
+	}, []);
+
+	const handleCloseSecretModal = useCallback(() => {
+		setIsSecretModalOpen(false);
+	}, []);
+
+	useEffect(() => {
 		if ("scrollRestoration" in window.history) {
 			window.history.scrollRestoration = "manual";
 		}
@@ -102,7 +139,7 @@ function App() {
 
 			<SecretBgModal
 				isOpen={isSecretModalOpen}
-				onClose={() => setIsSecretModalOpen(false)}
+				onClose={handleCloseSecretModal}
 				currentVariant={bgVariant}
 				onSelectVariant={setBgVariant}
 			/>

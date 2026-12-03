@@ -1,7 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Eye, EyeOff, Lock, Sparkles, X } from "lucide-react";
-
-const SECRET_PASSWORD = "angmanghilabotpangit123";
+import { Check, Eye, EyeOff, Loader2, Lock, Sparkles, X } from "lucide-react";
 
 const BACKGROUND_OPTIONS = [
 	{
@@ -27,6 +25,27 @@ const BACKGROUND_OPTIONS = [
 	},
 ];
 
+async function postBgApi(payload) {
+	const response = await fetch("/api/bg", {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(payload),
+	});
+	const contentType = response.headers.get("content-type") || "";
+	if (!contentType.includes("application/json")) {
+		throw new Error(
+			"Global API unavailable here. Deploy to Vercel or run 'vercel dev'.",
+		);
+	}
+	const data = await response.json();
+	if (!response.ok) {
+		const err = new Error(data?.error || "Request failed.");
+		err.status = response.status;
+		throw err;
+	}
+	return data;
+}
+
 const SecretBgModal = ({
 	isOpen,
 	onClose,
@@ -34,15 +53,23 @@ const SecretBgModal = ({
 	onSelectVariant,
 }) => {
 	const [password, setPassword] = useState("");
+	const [verifiedPassword, setVerifiedPassword] = useState("");
 	const [showPassword, setShowPassword] = useState(false);
 	const [error, setError] = useState("");
+	const [syncStatus, setSyncStatus] = useState("");
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [savingId, setSavingId] = useState(null);
 	const [isUnlocked, setIsUnlocked] = useState(false);
 	const inputRef = useRef(null);
 
 	const handleClose = useCallback(() => {
 		setPassword("");
+		setVerifiedPassword("");
 		setShowPassword(false);
 		setError("");
+		setSyncStatus("");
+		setIsSubmitting(false);
+		setSavingId(null);
 		setIsUnlocked(false);
 		onClose();
 	}, [onClose]);
@@ -67,13 +94,45 @@ const SecretBgModal = ({
 
 	if (!isOpen) return null;
 
-	const handleSubmit = (e) => {
+	const handleSubmit = async (e) => {
 		e.preventDefault();
-		if (password === SECRET_PASSWORD) {
-			setError("");
+		if (isSubmitting) return;
+
+		setError("");
+		setIsSubmitting(true);
+		try {
+			const data = await postBgApi({ password });
+			setVerifiedPassword(password);
 			setIsUnlocked(true);
-		} else {
-			setError("Incorrect password. Try again.");
+			if (data?.configured === false) {
+				setSyncStatus(
+					"Unlocked locally. Add Upstash Redis env vars in Vercel for global sync.",
+				);
+			}
+		} catch (err) {
+			setError(err.message || "Incorrect password. Try again.");
+		} finally {
+			setIsSubmitting(false);
+		}
+	};
+
+	const handleSelect = async (variantId) => {
+		onSelectVariant(variantId);
+		setSyncStatus("");
+		setSavingId(variantId);
+		try {
+			await postBgApi({ password: verifiedPassword, variant: variantId });
+			setSyncStatus("Saved globally for all visitors.");
+		} catch (err) {
+			if (err.status === 401) {
+				setIsUnlocked(false);
+				setVerifiedPassword("");
+				setError("Session expired. Please re-enter the password.");
+			} else {
+				setSyncStatus(err.message || "Applied locally, failed to sync globally.");
+			}
+		} finally {
+			setSavingId(null);
 		}
 	};
 
@@ -115,7 +174,7 @@ const SecretBgModal = ({
 						</h2>
 						<p className="text-xs text-gray-500 dark:text-gray-400">
 							{isUnlocked
-								? "Choose the active portfolio background"
+								? "Choose the global portfolio background"
 								: "Enter the password to unlock"}
 						</p>
 					</div>
@@ -174,8 +233,10 @@ const SecretBgModal = ({
 							</button>
 							<button
 								type="submit"
-								className="cursor-pointer rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 dark:bg-green-300 dark:text-black dark:hover:bg-green-200 sm:text-sm"
+								disabled={isSubmitting}
+								className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60 dark:bg-green-300 dark:text-black dark:hover:bg-green-200 sm:text-sm"
 							>
+								{isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
 								Unlock
 							</button>
 						</div>
@@ -184,16 +245,16 @@ const SecretBgModal = ({
 					<div className="space-y-2.5">
 						{BACKGROUND_OPTIONS.map((option) => {
 							const isSelected = currentVariant === option.id;
+							const isSaving = savingId === option.id;
 							return (
 								<button
 									key={option.id}
 									type="button"
-									onClick={() => onSelectVariant(option.id)}
-									className={`flex w-full cursor-pointer items-center gap-3.5 rounded-xl border p-3 text-left transition ${
-										isSelected
+									onClick={() => handleSelect(option.id)}
+									className={`flex w-full cursor-pointer items-center gap-3.5 rounded-xl border p-3 text-left transition ${isSelected
 											? "border-emerald-500 bg-emerald-50/80 dark:border-green-300/70 dark:bg-green-950/50"
 											: "border-gray-200 hover:border-gray-300 hover:bg-gray-50 dark:border-white/10 dark:hover:border-white/20 dark:hover:bg-white/5"
-									}`}
+										}`}
 								>
 									<span
 										className={`h-10 w-10 shrink-0 rounded-lg border ${option.previewClass}`}
@@ -206,12 +267,20 @@ const SecretBgModal = ({
 											{option.description}
 										</p>
 									</div>
-									{isSelected && (
+									{isSaving ? (
+										<Loader2 className="h-4 w-4 shrink-0 animate-spin text-emerald-600 dark:text-green-300" />
+									) : isSelected ? (
 										<Check className="h-4 w-4 shrink-0 text-emerald-600 dark:text-green-300" />
-									)}
+									) : null}
 								</button>
 							);
 						})}
+
+						{syncStatus && (
+							<p className="pt-1 text-xs text-gray-600 dark:text-gray-300">
+								{syncStatus}
+							</p>
+						)}
 
 						<div className="flex justify-end pt-2">
 							<button
