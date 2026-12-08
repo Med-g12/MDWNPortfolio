@@ -1,9 +1,10 @@
-import React, { useState, useRef, useEffect, useCallback } from "react";
-import { ExternalLink, CheckCircle2, ChevronRight } from "lucide-react";
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
+import { ExternalLink, CheckCircle2, ChevronRight, ChevronDown, ChevronUp } from "lucide-react";
 import dsc from "../assets/dsc.png";
 import flashify from "../assets/flashify.png";
 import rentright from "../assets/rentright.png";
 import dermassist from "../assets/DermAssistLandingPage.png";
+import owenote from "../assets/OweNote.png";
 
 /* ─────────────────────────────────────────────
    ProjectCard — owns its own animation state
@@ -11,6 +12,7 @@ import dermassist from "../assets/DermAssistLandingPage.png";
 const ProjectCard = ({
 	project,
 	isActive,
+	isTextRevealed,
 	showDetails,
 	showKnob,
 	onCardClick,
@@ -18,9 +20,24 @@ const ProjectCard = ({
 	onMouseLeave,
 	onHideDetails,
 	onRestoreDetails,
+	onToggleTextReveal,
 }) => {
+	const isExpanded = isActive && !isTextRevealed;
 	const imgRef = useRef(null);
 	const imgContainerRef = useRef(null);
+	const textBlockRef = useRef(null);
+
+	useLayoutEffect(() => {
+		const container = imgContainerRef.current;
+		const textEl = textBlockRef.current;
+		if (!container || !textEl) return;
+
+		if (isActive && isTextRevealed) {
+			container.style.top = `${textEl.offsetTop + textEl.offsetHeight}px`;
+		} else {
+			container.style.top = "";
+		}
+	}, [isActive, isTextRevealed]);
 
 	// All mutable pan/drag state in one ref — avoids re-renders
 	const pan = useRef({
@@ -274,9 +291,11 @@ const ProjectCard = ({
 				{/* Accent bar */}
 				<div className={`h-1.5 bg-gradient-to-r sm:h-2 ${project.color}`} />
 
-				{/* Text block — fades out when active */}
+				{/* Text block — fades out when image is expanded */}
 				<div
-					className={`relative z-10 flex flex-col p-4 sm:p-7 shrink-0 transition-opacity duration-300 ${isActive ? "opacity-0 pointer-events-none" : "opacity-100"}`}
+					ref={textBlockRef}
+					onClick={isTextRevealed ? (e) => e.stopPropagation() : undefined}
+					className={`relative z-10 flex flex-col p-4 sm:p-7 shrink-0 transition-opacity duration-300 ${isExpanded ? "opacity-0 pointer-events-none" : "opacity-100"}`}
 				>
 					<h3 className="mb-2 text-lg font-bold text-gray-800 dark:text-white sm:mb-3 sm:text-2xl">
 						{project.title}
@@ -284,7 +303,7 @@ const ProjectCard = ({
 					<div className="space-y-3 text-gray-600 dark:text-gray-300 sm:space-y-5">
 						<div>
 							<p className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 sm:text-xs">Purpose</p>
-							<p className="mt-1 text-xs leading-relaxed sm:text-sm line-clamp-3">{project.purpose}</p>
+							<p className={`mt-1 text-xs leading-relaxed sm:text-sm ${isTextRevealed ? "" : "line-clamp-3"}`}>{project.purpose}</p>
 						</div>
 						<div>
 							<p className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 sm:text-xs">My Role</p>
@@ -301,7 +320,7 @@ const ProjectCard = ({
 				{/* Image container — expands to fill on active */}
 				<div
 					ref={imgContainerRef}
-					className={`absolute inset-x-0 bottom-16 z-20 overflow-hidden transition-[top] duration-500 ease-out border-gray-200/70 dark:border-green-300/30 ${isActive ? "top-0 border-0 pointer-events-auto" : "top-[45%] border-y pointer-events-none"}`}
+					className={`absolute inset-x-0 bottom-16 z-20 overflow-hidden transition-[top] duration-500 ease-out border-gray-200/70 dark:border-green-300/30 ${isExpanded ? "top-0 border-0 pointer-events-auto" : isActive ? "top-[45%] border-y pointer-events-auto" : "top-[45%] border-y pointer-events-none"}`}
 				>
 					<img
 						ref={imgRef}
@@ -315,6 +334,22 @@ const ProjectCard = ({
 						onClick={handleImgClick}
 						className={`w-full h-full object-cover object-top select-none ${isActive ? "cursor-grab active:cursor-grabbing" : ""}`}
 					/>
+					{/* Toggle button to move image down/up and reveal card text */}
+					{isActive && (
+						<button
+							type="button"
+							onPointerDown={(e) => e.stopPropagation()}
+							onClick={onToggleTextReveal}
+							aria-label={isTextRevealed ? "Expand image preview" : "Move image down to read summary"}
+							className="absolute left-3 top-2.5 z-30 inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/15 bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white shadow-md backdrop-blur-sm transition hover:bg-black/75"
+						>
+							{isTextRevealed ? (
+								<ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+							) : (
+								<ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+							)}
+						</button>
+					)}
 					{/* Scroll/drag hint overlay */}
 					{isActive && (
 						<div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-black/40 px-2.5 py-1 text-[10px] text-white/90 backdrop-blur-sm opacity-70">
@@ -402,6 +437,7 @@ const Projects = () => {
 	const [hoveredId, setHoveredId] = useState(null);
 	const [mobileOpenId, setMobileOpenId] = useState(null);
 	const [detailsHiddenIds, setDetailsHiddenIds] = useState(new Set());
+	const [textRevealedIds, setTextRevealedIds] = useState(new Set());
 
 	const hideDetails = useCallback((id, e) => {
 		e.stopPropagation();
@@ -417,11 +453,29 @@ const Projects = () => {
 		});
 	}, []);
 
+	const toggleTextReveal = useCallback((id, e) => {
+		e.stopPropagation();
+		setTextRevealedIds((prev) => {
+			const next = new Set(prev);
+			if (next.has(id)) {
+				next.delete(id);
+			} else {
+				next.add(id);
+			}
+			return next;
+		});
+	}, []);
+
 	const handleMouseEnter = useCallback((id) => setHoveredId(id), []);
 
 	const handleMouseLeave = useCallback((id) => {
 		setHoveredId(null);
 		setDetailsHiddenIds((prev) => {
+			const next = new Set(prev);
+			next.delete(id);
+			return next;
+		});
+		setTextRevealedIds((prev) => {
 			const next = new Set(prev);
 			next.delete(id);
 			return next;
@@ -433,6 +487,11 @@ const Projects = () => {
 			if (prev === id) {
 				setDetailsHiddenIds((hPrev) => {
 					const next = new Set(hPrev);
+					next.delete(id);
+					return next;
+				});
+				setTextRevealedIds((tPrev) => {
+					const next = new Set(tPrev);
 					next.delete(id);
 					return next;
 				});
@@ -464,22 +523,23 @@ const Projects = () => {
 			liveUrl: "https://www.dermassist.skin/",
 		},
 		{
-			id: 2,
-			img: dsc,
-			title: "Stickify: DSC",
-			tech: "React + Laravel",
-			color: "from-yellow-400 to-yellow-50",
+			id: 5,
+			img: owenote,
+			title: "OweNote",
+			tech: "Next.js + Tailwind CSS",
+			color: "from-emerald-500 to-emerald-50",
 			purpose:
-				"A school project developed for a real client, focused on delivering a functional and user-friendly application while applying full-stack development skills.",
+				"A simple, private notebook web app for keeping track of who owes what—organizing both what you owe and what others owe you, with all data stored only in your browser's local storage.",
 			features: [
-				"Display client's sticker products and services catalog",
-				"Appointment booking system for car wrapping & installations",
-				"Custom sticker design request and quote calculation",
-				"Real-time customer support and live chat",
-				"Business operations management (artist, staff, admin, and subadmin interaction)",
+				"Separate tabs for what you owe and what's owed to you",
+				"Overview summary of total amounts owed and owing",
+				"Add, edit, and delete person-by-person records",
+				"Search people and reorder notes with drag-and-drop",
+				"Data stored only in browser local storage (no backend/cloud) with PWA support",
 			],
-			role: "Frontend + Backend Developer",
-			status: "In Progress",
+			role: "Frontend Developer",
+			status: "Live",
+			liveUrl: "https://owenote-xi.vercel.app/",
 		},
 		{
 			id: 3,
@@ -498,6 +558,24 @@ const Projects = () => {
 			role: "Frontend Developer",
 			status: "Live",
 			liveUrl: "https://flashify-preview.vercel.app/",
+		},
+		{
+			id: 2,
+			img: dsc,
+			title: "Stickify: DSC",
+			tech: "React + Laravel",
+			color: "from-yellow-400 to-yellow-50",
+			purpose:
+				"A school project developed for a real client, focused on delivering a functional and user-friendly application while applying full-stack development skills.",
+			features: [
+				"Display client's sticker products and services catalog",
+				"Appointment booking system for car wrapping & installations",
+				"Custom sticker design request and quote calculation",
+				"Real-time customer support and live chat",
+				"Business operations management (artist, staff, admin, and subadmin interaction)",
+			],
+			role: "Frontend + Backend Developer",
+			status: "In Progress",
 		},
 		{
 			id: 4,
@@ -546,11 +624,13 @@ const Projects = () => {
 								const id = project.id;
 								const isActive = hoveredId === id || mobileOpenId === id;
 								const isDetailsHidden = detailsHiddenIds.has(id);
+								const isTextRevealed = isActive && textRevealedIds.has(id);
 								return (
 									<ProjectCard
 										key={id}
 										project={project}
 										isActive={isActive}
+										isTextRevealed={isTextRevealed}
 										showDetails={isActive && !isDetailsHidden}
 										showKnob={isActive && isDetailsHidden}
 										onCardClick={() => handleCardClick(id)}
@@ -558,6 +638,7 @@ const Projects = () => {
 										onMouseLeave={() => handleMouseLeave(id)}
 										onHideDetails={(e) => hideDetails(id, e)}
 										onRestoreDetails={(e) => restoreDetails(id, e)}
+										onToggleTextReveal={(e) => toggleTextReveal(id, e)}
 									/>
 								);
 							})}
