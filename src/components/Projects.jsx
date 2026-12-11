@@ -507,7 +507,7 @@ const Projects = () => {
 			img: dermassist,
 			title: "DermAssist",
 			tech: "Nuxt + Laravel + Python (ML)",
-			color: "from-teal-500 to-teal-50",
+			color: "from-blue-900 to-blue-50",
 			purpose:
 				"Our thesis project: an AI-powered web platform connecting dermatology patients and dermatologists, with ML-based skin condition scanning and appointment management.",
 			features: [
@@ -527,7 +527,7 @@ const Projects = () => {
 			img: owenote,
 			title: "OweNote",
 			tech: "Next.js + Tailwind CSS",
-			color: "from-emerald-500 to-emerald-50",
+			color: "from-purple-600 to-purple-50",
 			purpose:
 				"A simple, private notebook web app for keeping track of who owes what—organizing both what you owe and what others owe you, with all data stored only in your browser's local storage.",
 			features: [
