@@ -574,7 +574,7 @@ const Projects = () => {
 				"Real-time customer support and live chat",
 				"Business operations management (artist, staff, admin, and subadmin interaction)",
 			],
-			role: "Frontend + Backend Developer",
+			role: "Full-Stack Developer",
 			status: "In Progress",
 		},
 		{
