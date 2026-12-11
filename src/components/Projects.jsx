@@ -389,12 +389,25 @@ const ProjectCard = ({
 					)}
 				</div>
 
-				{/* Details panel — slides in as absolute overlay */}
+				{/* Details panel + attached middle knob — slides together as one unit */}
 				<div
-					className={`absolute inset-y-0 right-0 z-40 w-44 overflow-hidden border-l border-gray-200/70 bg-white/95 dark:border-green-300/20 dark:bg-black/85 backdrop-blur-sm transition-[transform,opacity] duration-500 ease-out ${showDetails ? "translate-x-0 opacity-100" : "translate-x-full opacity-0"}`}
+					className={`absolute inset-y-0 right-0 z-40 w-44 transition-[transform,opacity] duration-500 ease-out ${showDetails ? "translate-x-0 opacity-100 pointer-events-auto" : showKnob ? "translate-x-full opacity-100 pointer-events-none" : "translate-x-full opacity-0 pointer-events-none"}`}
 				>
+					<button
+						type="button"
+						onPointerDown={(e) => e.stopPropagation()}
+						onClick={showDetails ? onHideDetails : onRestoreDetails}
+						className="pointer-events-auto absolute right-full -mr-px top-1/2 -translate-y-1/2 flex h-14 w-7 cursor-pointer items-center justify-center rounded-l-full border border-r-0 border-r-transparent border-gray-200/80 bg-white/95 shadow-lg backdrop-blur-sm dark:border-white/20 dark:bg-gray-900/90"
+						aria-label={showDetails ? "Hide project details" : "Show project details"}
+					>
+						<ChevronRight
+							className={`h-3.5 w-3.5 text-gray-500 dark:text-gray-400 ${showDetails ? "rotate-0" : "-rotate-180"}`}
+							aria-hidden="true"
+						/>
+					</button>
+
 					<div
-						className="flex flex-col h-full p-3.5 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-200 dark:scrollbar-thumb-gray-700"
+						className="flex flex-col h-full p-3.5 overflow-y-auto border-l border-gray-200/70 bg-white/95 dark:border-green-300/20 dark:bg-black/85 backdrop-blur-sm scrollbar-thin scrollbar-thumb-gray-200 dark:scrollbar-thumb-gray-700"
 						style={{ minWidth: "11rem" }}
 						onClick={(e) => e.stopPropagation()}
 					>
@@ -416,15 +429,6 @@ const ProjectCard = ({
 						</div>
 					</div>
 				</div>
-
-				{/* Knob — appears when details are hidden */}
-				<button
-					onClick={onRestoreDetails}
-					className={`absolute right-0 top-1/2 -translate-y-1/2 z-50 flex items-center justify-center h-14 w-7 rounded-l-full bg-white/95 dark:bg-gray-900/90 border border-r-0 border-gray-200/80 dark:border-white/20 shadow-lg backdrop-blur-sm transition-[transform,opacity] duration-300 ease-out hover:w-9 ${showKnob ? "translate-x-0 opacity-100" : "translate-x-full opacity-0 pointer-events-none"}`}
-					aria-label="Show project details"
-				>
-					<ChevronRight className="h-3.5 w-3.5 text-gray-500 dark:text-gray-400 -rotate-180" />
-				</button>
 			</div>
 		</div>
 	);
